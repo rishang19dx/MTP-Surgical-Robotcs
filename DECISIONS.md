@@ -72,7 +72,7 @@ A chronological record of all architectural, research, algorithmic, and engineer
 | **Nov 2026** | `DEC-072` | Navigation With All 238 Eligible Training Patients (S3.1 extension) — PRE-REGISTERED | **H1c FAIL (0.290 vs 0.504 at N=64; under-fitted at 2M, train success 0.352)** |
 | **Nov 2026** | `DEC-073` | Large-Strain Vein Model: Calibration (Sato) and Held-Out Femoral Gate — PRE-REGISTERED | **Calibrated (3.275 kPa); gate not run (solid lumen stalls at AP ratio 0.36); superseded by DEC-075** |
 | **Nov 2026** | `DEC-074` | N = 238 Navigation: Sharded Env or Training Budget? (DEC-072 follow-up) — PRE-REGISTERED | **SHARD-EQUIVALENT; H1d PASS (N=238 at 8M 0.576 vs N=64 0.500; the DEC-072 drop was the budget)** |
-| **Nov 2026** | `DEC-075` | Cavity Lumen With Wall Contact: Calibration (Sato) and Held-Out Femoral Gate — PRE-REGISTERED | **Calibrated 4.886 kPa; gate FAIL: all 40 patient sweeps stall at ~1.5 N with AP ratio 0.96 (solver limit)** |
+| **Nov 2026** | `DEC-075` | Cavity Lumen With Wall Contact: Calibration (Sato) and Held-Out Femoral Gate — PRE-REGISTERED | **Calibrated 4.886 kPa; gate FAIL (all 40 stall ~1.5 N, ratio 0.96); post-hoc fixes (rounded edge, projected Newton) do not reach collapse** |
 | **Nov 2026** | `DEC-076` | Reconstruction at Server Scale, With the Navigation Lessons (R1/R2) — PRE-REGISTERED | **Pre-registered** |
 
 ---
@@ -2858,6 +2858,18 @@ A chronological record of all architectural, research, algorithmic, and engineer
     model's probe geometry (a sharp-edged rigid face). Candidate fixes (none tried; each needs a new
     pre-registration): a rounded probe edge (real probes are rounded), a projected-Newton (PSD-clamped) tangent with a
     fallback to gradient steps, and edge mesh refinement.
+* **Addendum, POST-HOC check of two fixes (user decision 28 Nov: try both; `results/vein_solver_options_check_20261201.md`
+  / `.json`, solver commit 146663b)**:
+  * **What was tried**: a rounded probe edge (r = 3 mm, `edge_radius_mm`) and a projected-Newton fallback
+    (`psd_fallback`). Each was run alone and both together on the same 4 seen training veins, fat 4.886 kPa.
+  * **Result**: no setting reaches collapse. The fallback carries the sweeps further (up to 16.6 mm, 3.0 N). The
+    rounded edge alone stalls earlier (8–12 mm). Every stall is still in superficial fat within 4 mm of the face edge.
+  * **The compression itself**: at the deepest converged states the veins (22–38 mm deep) are compressed only
+    4–15 % (AP ratio 0.86–0.96).
+  * **Decision**: no new gate is registered. The solver does not reach the gate's quantity on patient anatomy, and
+    the little compression seen even 15 mm in says full collapse of these deep veins lies far beyond what the model
+    can solve. The vein track is closed with this model, pending a user decision. The options stay in the solver
+    (off by default) with their tests.
 
 ### `DEC-076`: Reconstruction at Server Scale, With the Navigation Lessons (R1/R2) — PRE-REGISTERED
 
